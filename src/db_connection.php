@@ -1,9 +1,7 @@
-9:22 AM
-You sent
 <?php
 declare(strict_types=1);
 
-/**
+/*
 * MDRRMO Response Emergency System
 * PostgreSQL connection helper.
 *
