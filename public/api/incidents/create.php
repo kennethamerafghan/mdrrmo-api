@@ -1,4 +1,3 @@
-
 <?php declare(strict_types=1);
 
 /**
@@ -8,9 +7,8 @@
  * POST /api/incidents/create.php
  */
 
-// ========================================
-// CORS CONFIGURATION
-// ========================================
+// Continue with your existing code below...
+
 
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
