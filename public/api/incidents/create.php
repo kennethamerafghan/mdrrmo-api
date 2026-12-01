@@ -1,7 +1,5 @@
 
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 /**
  * MDRRMO Response Emergency System
@@ -17,7 +15,7 @@ declare(strict_types=1);
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
     'https://mdrrmo-emergency-uyf0.hatchable.site',
-    'https://mdrmo-command.hatchable.site'
+    'https://mdrrmo-command-erf0.hatchable.site'
 ];
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -25,7 +23,7 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 header('Vary: Origin');
 
 if (in_array($origin, $allowedOrigins, true)) {
-    header("Access-Control-Allow-Origin: $origin");
+    header('Access-Control-Allow-Origin: ' . $origin);
 }
 
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -34,7 +32,7 @@ header('Access-Control-Max-Age: 86400');
 header('Content-Type: application/json; charset=utf-8');
 
 // ========================================
-// HANDLE PREFLIGHT REQUEST
+// HANDLE CORS PREFLIGHT
 // ========================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -78,46 +76,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // ========================================
 
 try {
-
-    /**
-     * Load database connection helper.
-     * Docker location: /var/www/src/db_connection.php
-     */
     $databaseFile = __DIR__ . '/../../../src/db_connection.php';
 
     if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException(
-            'Database connection helper not found.'
-        );
+        throw new RuntimeException('Database connection helper not found.');
     }
 
     require_once $databaseFile;
 
     if (!function_exists('getDatabaseConnection')) {
-        throw new RuntimeException(
-            'getDatabaseConnection() is not defined.'
-        );
+        throw new RuntimeException('getDatabaseConnection() is not defined.');
     }
 
     $pdo = getDatabaseConnection();
 
     if (!$pdo instanceof PDO) {
-        throw new RuntimeException(
-            'Invalid PostgreSQL database connection.'
-        );
+        throw new RuntimeException('Invalid PostgreSQL database connection.');
     }
 
     // ========================================
     // READ FORM DATA
     // ========================================
 
-    $emergencyType = trim(
-        (string) ($_POST['emergency_type'] ?? '')
-    );
-
-    $description = trim(
-        (string) ($_POST['description'] ?? '')
-    );
+    $emergencyType = trim((string) ($_POST['emergency_type'] ?? ''));
+    $description = trim((string) ($_POST['description'] ?? ''));
 
     $personsRaw = $_POST['persons_affected'] ?? null;
     $latitudeRaw = $_POST['latitude'] ?? null;
@@ -185,10 +167,7 @@ try {
     // VALIDATE GPS COORDINATES
     // ========================================
 
-    if (
-        !is_numeric($latitudeRaw) ||
-        !is_numeric($longitudeRaw)
-    ) {
+    if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
         respond(422, [
             'success' => false,
             'message' => 'Valid GPS latitude and longitude are required.'
@@ -219,7 +198,6 @@ try {
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
-
         if (
             !is_numeric($accuracyRaw) ||
             !is_finite((float) $accuracyRaw) ||
@@ -242,7 +220,6 @@ try {
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
     ) {
-
         if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
             respond(422, [
                 'success' => false,
@@ -265,10 +242,7 @@ try {
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
-
-        $mime = $finfo->file(
-            $_FILES['photo']['tmp_name']
-        );
+        $mime = $finfo->file($_FILES['photo']['tmp_name']);
 
         $allowedMimes = [
             'image/jpeg',
@@ -359,8 +333,6 @@ try {
     ]);
 
 } catch (Throwable $e) {
-
-    // Log technical details in Render
     error_log(
         'MDRRMO Create Incident API Error: ' .
         get_class($e) . ': ' .
