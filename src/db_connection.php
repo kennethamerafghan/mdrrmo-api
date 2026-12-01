@@ -1,3 +1,4 @@
+
 <?php
 
 if (!function_exists('getDatabaseConnection')) {
@@ -6,12 +7,10 @@ if (!function_exists('getDatabaseConnection')) {
     {
         static $pdo = null;
 
-        // Reuse the existing connection
         if ($pdo instanceof PDO) {
             return $pdo;
         }
 
-        // Get the database URL from Render environment variables
         $databaseUrl = getenv('DATABASE_URL');
 
         if (!$databaseUrl) {
@@ -19,7 +18,6 @@ if (!function_exists('getDatabaseConnection')) {
             throw new RuntimeException('Database configuration is missing.');
         }
 
-        // Parse the database URL
         $db = parse_url($databaseUrl);
 
         if (
@@ -41,7 +39,6 @@ if (!function_exists('getDatabaseConnection')) {
         $password = rawurldecode($db['pass']);
         $database = rawurldecode(ltrim($db['path'], '/'));
 
-        // Read PostgreSQL SSL settings
         $query = [];
         parse_str($db['query'] ?? '', $query);
 
@@ -60,7 +57,6 @@ if (!function_exists('getDatabaseConnection')) {
             $sslmode = 'require';
         }
 
-        // Build PostgreSQL connection
         $dsn = sprintf(
             'pgsql:host=%s;port=%d;dbname=%s;sslmode=%s',
             $host,
@@ -70,7 +66,6 @@ if (!function_exists('getDatabaseConnection')) {
         );
 
         try {
-
             $pdo = new PDO(
                 $dsn,
                 $username,
