@@ -1,25 +1,19 @@
+
 <?php
+
 declare(strict_types=1);
 
 /**
  * MDRRMO Response Emergency System
  * Emergency Incident Creation API
  *
- * Endpoint:
  * POST /api/incidents/create.php
- *
- * Supports:
- * - Public Emergency Reporting Website
- * - MDRRMO Command Center
- * - PostgreSQL
- * - PostGIS GPS coordinates
  */
 
-header('Content-Type: application/json; charset=utf-8');
+// ========================================
+// CORS CONFIGURATION
+// ========================================
 
-/**
- * CORS configuration.
- */
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
     'https://mdrrmo-emergency-uyf0.hatchable.site',
@@ -28,18 +22,30 @@ $allowedOrigins = [
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
+header('Vary: Origin');
+
 if (in_array($origin, $allowedOrigins, true)) {
     header("Access-Control-Allow-Origin: $origin");
-    header('Vary: Origin');
 }
 
 header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, Accept, X-Requested-With');
 header('Access-Control-Max-Age: 86400');
+header('Content-Type: application/json; charset=utf-8');
 
-/**
- * JSON response helper.
- */
+// ========================================
+// HANDLE PREFLIGHT REQUEST
+// ========================================
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+// ========================================
+// JSON RESPONSE HELPER
+// ========================================
+
 function respond(int $status, array $data): never
 {
     http_response_code($status);
@@ -54,17 +60,10 @@ function respond(int $status, array $data): never
     exit;
 }
 
-/**
- * Handle CORS preflight requests.
- */
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+// ========================================
+// ALLOW POST ONLY
+// ========================================
 
-/**
- * Allow POST requests only.
- */
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST, OPTIONS');
 
@@ -74,20 +73,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
+// ========================================
+// DATABASE AND INCIDENT PROCESSING
+// ========================================
+
 try {
 
     /**
-     * Load PostgreSQL connection helper.
-     *
-     * Dockerfile location:
-     * /var/www/src/db_connection.php
+     * Load database connection helper.
+     * Docker location: /var/www/src/db_connection.php
      */
     $databaseFile = __DIR__ . '/../../../src/db_connection.php';
 
-    if (
-        !is_file($databaseFile) ||
-        !is_readable($databaseFile)
-    ) {
+    if (!is_file($databaseFile) || !is_readable($databaseFile)) {
         throw new RuntimeException(
             'Database connection helper not found.'
         );
@@ -101,9 +99,6 @@ try {
         );
     }
 
-    /**
-     * Get database connection.
-     */
     $pdo = getDatabaseConnection();
 
     if (!$pdo instanceof PDO) {
@@ -112,9 +107,10 @@ try {
         );
     }
 
-    /**
-     * Read submitted FormData.
-     */
+    // ========================================
+    // READ FORM DATA
+    // ========================================
+
     $emergencyType = trim(
         (string) ($_POST['emergency_type'] ?? '')
     );
@@ -128,9 +124,10 @@ try {
     $longitudeRaw = $_POST['longitude'] ?? null;
     $accuracyRaw = $_POST['gps_accuracy'] ?? null;
 
-    /**
-     * Allowed emergency types.
-     */
+    // ========================================
+    // VALIDATE EMERGENCY TYPE
+    // ========================================
+
     $allowedTypes = [
         'Flood',
         'Fire',
@@ -149,9 +146,10 @@ try {
         ]);
     }
 
-    /**
-     * Validate description.
-     */
+    // ========================================
+    // VALIDATE DESCRIPTION
+    // ========================================
+
     if ($description === '') {
         respond(422, [
             'success' => false,
@@ -166,9 +164,10 @@ try {
         ]);
     }
 
-    /**
-     * Validate persons affected.
-     */
+    // ========================================
+    // VALIDATE PERSONS AFFECTED
+    // ========================================
+
     if (
         $personsRaw === null ||
         filter_var($personsRaw, FILTER_VALIDATE_INT) === false ||
@@ -182,9 +181,10 @@ try {
 
     $personsAffected = (int) $personsRaw;
 
-    /**
-     * Validate GPS coordinates.
-     */
+    // ========================================
+    // VALIDATE GPS COORDINATES
+    // ========================================
+
     if (
         !is_numeric($latitudeRaw) ||
         !is_numeric($longitudeRaw)
@@ -212,9 +212,10 @@ try {
         ]);
     }
 
-    /**
-     * Validate GPS accuracy.
-     */
+    // ========================================
+    // VALIDATE GPS ACCURACY
+    // ========================================
+
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
@@ -233,14 +234,10 @@ try {
         $accuracy = (float) $accuracyRaw;
     }
 
-    /**
-     * Optional photo validation.
-     *
-     * NOTE:
-     * This validates the uploaded photo but does not
-     * save it. Photo storage requires a separate
-     * storage implementation.
-     */
+    // ========================================
+    // VALIDATE OPTIONAL PHOTO
+    // ========================================
+
     if (
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
@@ -288,13 +285,10 @@ try {
         }
     }
 
-    /**
-     * Insert emergency incident into PostgreSQL.
-     *
-     * PostGIS:
-     * ST_MakePoint uses longitude first, latitude second.
-     * SRID 4326 represents WGS84 GPS coordinates.
-     */
+    // ========================================
+    // INSERT INCIDENT INTO POSTGRESQL
+    // ========================================
+
     $sql = "
         INSERT INTO public.emergency_incidents (
             emergency_type,
@@ -342,9 +336,6 @@ try {
         ':persons_affected' => $personsAffected
     ]);
 
-    /**
-     * Get inserted incident.
-     */
     $incident = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$incident) {
@@ -353,9 +344,10 @@ try {
         );
     }
 
-    /**
-     * Return successful response.
-     */
+    // ========================================
+    // SUCCESS RESPONSE
+    // ========================================
+
     respond(201, [
         'success' => true,
         'message' => 'Emergency report submitted successfully.',
@@ -368,18 +360,13 @@ try {
 
 } catch (Throwable $e) {
 
-    /**
-     * Log technical details in Render.
-     */
+    // Log technical details in Render
     error_log(
         'MDRRMO Create Incident API Error: ' .
         get_class($e) . ': ' .
         $e->getMessage()
     );
 
-    /**
-     * Return safe error response.
-     */
     respond(500, [
         'success' => false,
         'message' => 'Unable to save the emergency report. Please try again later.'
