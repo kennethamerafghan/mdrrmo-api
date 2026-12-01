@@ -21,7 +21,8 @@ header('Content-Type: application/json; charset=utf-8');
  * CORS configuration.
  */
 $allowedOrigins = [
-    'https://mdrrmo-api-6trw.onrender.com',
+    'https://mdrrmo-constituents-o2lq.hatchable.site',
+    'https://mdrrmo-emergency-uyf0.hatchable.site',
     'https://mdrmo-command.hatchable.site'
 ];
 
