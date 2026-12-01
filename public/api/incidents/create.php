@@ -1,5 +1,7 @@
 <?php
 
+ob_start();
+
 /**
  * MDRRMO Response Emergency System
  * Emergency Incident Creation API
