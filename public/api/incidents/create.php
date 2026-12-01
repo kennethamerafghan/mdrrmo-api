@@ -28,6 +28,7 @@ header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, Accept, X-Requested-With');
 header('Access-Control-Max-Age: 86400');
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 // HANDLE CORS PREFLIGHT
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -62,22 +63,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 // DATABASE AND INCIDENT PROCESSING
 try {
+
+    // LOAD DATABASE CONNECTION
     $databaseFile = __DIR__ . '/../../../src/db_connection.php';
 
     if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException('Database connection helper not found.');
+        throw new RuntimeException(
+            'Database connection helper not found.'
+        );
     }
 
     require_once $databaseFile;
 
     if (!function_exists('getDatabaseConnection')) {
-        throw new RuntimeException('getDatabaseConnection() is not defined.');
+        throw new RuntimeException(
+            'getDatabaseConnection() is not defined.'
+        );
     }
 
     $pdo = getDatabaseConnection();
 
     if (!$pdo instanceof PDO) {
-        throw new RuntimeException('Invalid PostgreSQL database connection.');
+        throw new RuntimeException(
+            'Invalid PostgreSQL database connection.'
+        );
     }
 
     // READ FORM DATA
@@ -145,7 +154,10 @@ try {
     $personsAffected = (int) $personsRaw;
 
     // VALIDATE GPS COORDINATES
-    if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
+    if (
+        !is_numeric($latitudeRaw) ||
+        !is_numeric($longitudeRaw)
+    ) {
         respond(422, [
             'success' => false,
             'message' => 'Valid GPS latitude and longitude are required.'
@@ -173,6 +185,7 @@ try {
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
+
         if (
             !is_numeric($accuracyRaw) ||
             !is_finite((float) $accuracyRaw) ||
@@ -192,6 +205,7 @@ try {
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
     ) {
+
         if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
             respond(422, [
                 'success' => false,
@@ -232,6 +246,8 @@ try {
     }
 
     // INSERT INCIDENT INTO POSTGRESQL
+    // IMPORTANT: ST_MakePoint uses LONGITUDE first, LATITUDE second.
+
     $sql = "
         INSERT INTO public.emergency_incidents (
             emergency_type,
@@ -294,11 +310,16 @@ try {
         'data' => [
             'incident_id' => (int) $incident['incident_id'],
             'reported_at' => $incident['reported_at'],
-            'status' => 'reported'
+            'status' => 'reported',
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'gps_accuracy' => $accuracy
         ]
     ]);
 
 } catch (Throwable $e) {
+
+    // LOG TECHNICAL ERROR IN RENDER
     error_log(
         'MDRRMO Create Incident API Error: ' .
         get_class($e) . ': ' .
