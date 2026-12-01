@@ -1,3 +1,4 @@
+
 <?php
 
 ob_start();
@@ -8,9 +9,6 @@ ob_start();
  *
  * POST /api/incidents/create.php
  */
-
-// Continue with your existing code below...
-
 
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
@@ -31,19 +29,13 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization, Accept, X-Req
 header('Access-Control-Max-Age: 86400');
 header('Content-Type: application/json; charset=utf-8');
 
-// ========================================
 // HANDLE CORS PREFLIGHT
-// ========================================
-
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-// ========================================
 // JSON RESPONSE HELPER
-// ========================================
-
 function respond(int $status, array $data): never
 {
     http_response_code($status);
@@ -58,10 +50,7 @@ function respond(int $status, array $data): never
     exit;
 }
 
-// ========================================
 // ALLOW POST ONLY
-// ========================================
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST, OPTIONS');
 
@@ -71,10 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
-// ========================================
 // DATABASE AND INCIDENT PROCESSING
-// ========================================
-
 try {
     $databaseFile = __DIR__ . '/../../../src/db_connection.php';
 
@@ -94,10 +80,7 @@ try {
         throw new RuntimeException('Invalid PostgreSQL database connection.');
     }
 
-    // ========================================
     // READ FORM DATA
-    // ========================================
-
     $emergencyType = trim((string) ($_POST['emergency_type'] ?? ''));
     $description = trim((string) ($_POST['description'] ?? ''));
 
@@ -106,10 +89,14 @@ try {
     $longitudeRaw = $_POST['longitude'] ?? null;
     $accuracyRaw = $_POST['gps_accuracy'] ?? null;
 
-    // ========================================
-    // VALIDATE EMERGENCY TYPE
-    // ========================================
+    // GPS DIAGNOSTIC LOGGING
+    error_log('MDRRMO GPS DEBUG: ' . json_encode([
+        'latitude' => $latitudeRaw,
+        'longitude' => $longitudeRaw,
+        'gps_accuracy' => $accuracyRaw
+    ]));
 
+    // VALIDATE EMERGENCY TYPE
     $allowedTypes = [
         'Flood',
         'Fire',
@@ -128,10 +115,7 @@ try {
         ]);
     }
 
-    // ========================================
     // VALIDATE DESCRIPTION
-    // ========================================
-
     if ($description === '') {
         respond(422, [
             'success' => false,
@@ -146,10 +130,7 @@ try {
         ]);
     }
 
-    // ========================================
     // VALIDATE PERSONS AFFECTED
-    // ========================================
-
     if (
         $personsRaw === null ||
         filter_var($personsRaw, FILTER_VALIDATE_INT) === false ||
@@ -163,10 +144,7 @@ try {
 
     $personsAffected = (int) $personsRaw;
 
-    // ========================================
     // VALIDATE GPS COORDINATES
-    // ========================================
-
     if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
         respond(422, [
             'success' => false,
@@ -191,10 +169,7 @@ try {
         ]);
     }
 
-    // ========================================
     // VALIDATE GPS ACCURACY
-    // ========================================
-
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
@@ -212,10 +187,7 @@ try {
         $accuracy = (float) $accuracyRaw;
     }
 
-    // ========================================
     // VALIDATE OPTIONAL PHOTO
-    // ========================================
-
     if (
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
@@ -259,10 +231,7 @@ try {
         }
     }
 
-    // ========================================
     // INSERT INCIDENT INTO POSTGRESQL
-    // ========================================
-
     $sql = "
         INSERT INTO public.emergency_incidents (
             emergency_type,
@@ -318,10 +287,7 @@ try {
         );
     }
 
-    // ========================================
     // SUCCESS RESPONSE
-    // ========================================
-
     respond(201, [
         'success' => true,
         'message' => 'Emergency report submitted successfully.',
