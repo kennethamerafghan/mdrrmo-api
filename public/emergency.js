@@ -1,28 +1,45 @@
 
 const submitEmergencyReport = async (formData) => {
     try {
-        const response = await fetch(
-            "https://mdrrmo-api.onrender.com/api/incidents/create.php",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    emergency_type: formData.emergency_type,
-                    description: formData.description,
-                    persons_affected: Number(formData.persons_affected),
-                    latitude: Number(formData.latitude),
-                    longitude: Number(formData.longitude),
-                    gps_accuracy: Number(formData.gps_accuracy),
-                    photo_path: formData.photo_path || null
-                })
-            }
+        const API_URL =
+            "https://mdrrmo-api.onrender.com/api/incidents/create.php";
+
+        // Create FormData for PHP $_POST and $_FILES
+        const payload = new FormData();
+
+        payload.append("emergency_type", formData.emergency_type);
+        payload.append("description", formData.description);
+        payload.append(
+            "persons_affected",
+            String(formData.persons_affected)
         );
+        payload.append("latitude", String(formData.latitude));
+        payload.append("longitude", String(formData.longitude));
+
+        if (
+            formData.gps_accuracy !== undefined &&
+            formData.gps_accuracy !== null &&
+            formData.gps_accuracy !== ""
+        ) {
+            payload.append(
+                "gps_accuracy",
+                String(formData.gps_accuracy)
+            );
+        }
+
+        // Attach actual photo file, if selected
+        if (formData.photo instanceof File) {
+            payload.append("photo", formData.photo);
+        }
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            body: payload
+        });
 
         const result = await response.json();
 
-        if (!response.ok) {
+        if (!response.ok || !result.success) {
             throw new Error(
                 result.message || "Failed to submit emergency report."
             );
@@ -36,7 +53,8 @@ const submitEmergencyReport = async (formData) => {
         console.error("Submission error:", error);
 
         alert(
-            error.message || "Unable to submit your report."
+            error.message ||
+            "Unable to submit your report. Please try again."
         );
 
         throw error;
