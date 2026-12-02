@@ -1,4 +1,3 @@
-
 <?php
 
 ob_start();
@@ -9,6 +8,9 @@ ob_start();
  *
  * POST /api/incidents/create.php
  */
+
+// Continue with your existing code below...
+
 
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
@@ -28,15 +30,20 @@ header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, Accept, X-Requested-With');
 header('Access-Control-Max-Age: 86400');
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
+// ========================================
 // HANDLE CORS PREFLIGHT
+// ========================================
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
+// ========================================
 // JSON RESPONSE HELPER
+// ========================================
+
 function respond(int $status, array $data): never
 {
     http_response_code($status);
@@ -51,7 +58,10 @@ function respond(int $status, array $data): never
     exit;
 }
 
+// ========================================
 // ALLOW POST ONLY
+// ========================================
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST, OPTIONS');
 
@@ -61,35 +71,33 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
+// ========================================
 // DATABASE AND INCIDENT PROCESSING
-try {
+// ========================================
 
-    // LOAD DATABASE CONNECTION
+try {
     $databaseFile = __DIR__ . '/../../../src/db_connection.php';
 
     if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException(
-            'Database connection helper not found.'
-        );
+        throw new RuntimeException('Database connection helper not found.');
     }
 
     require_once $databaseFile;
 
     if (!function_exists('getDatabaseConnection')) {
-        throw new RuntimeException(
-            'getDatabaseConnection() is not defined.'
-        );
+        throw new RuntimeException('getDatabaseConnection() is not defined.');
     }
 
     $pdo = getDatabaseConnection();
 
     if (!$pdo instanceof PDO) {
-        throw new RuntimeException(
-            'Invalid PostgreSQL database connection.'
-        );
+        throw new RuntimeException('Invalid PostgreSQL database connection.');
     }
 
+    // ========================================
     // READ FORM DATA
+    // ========================================
+
     $emergencyType = trim((string) ($_POST['emergency_type'] ?? ''));
     $description = trim((string) ($_POST['description'] ?? ''));
 
@@ -98,14 +106,10 @@ try {
     $longitudeRaw = $_POST['longitude'] ?? null;
     $accuracyRaw = $_POST['gps_accuracy'] ?? null;
 
-    // GPS DIAGNOSTIC LOGGING
-    error_log('MDRRMO GPS DEBUG: ' . json_encode([
-        'latitude' => $latitudeRaw,
-        'longitude' => $longitudeRaw,
-        'gps_accuracy' => $accuracyRaw
-    ]));
-
+    // ========================================
     // VALIDATE EMERGENCY TYPE
+    // ========================================
+
     $allowedTypes = [
         'Flood',
         'Fire',
@@ -124,7 +128,10 @@ try {
         ]);
     }
 
+    // ========================================
     // VALIDATE DESCRIPTION
+    // ========================================
+
     if ($description === '') {
         respond(422, [
             'success' => false,
@@ -139,7 +146,10 @@ try {
         ]);
     }
 
+    // ========================================
     // VALIDATE PERSONS AFFECTED
+    // ========================================
+
     if (
         $personsRaw === null ||
         filter_var($personsRaw, FILTER_VALIDATE_INT) === false ||
@@ -153,11 +163,11 @@ try {
 
     $personsAffected = (int) $personsRaw;
 
+    // ========================================
     // VALIDATE GPS COORDINATES
-    if (
-        !is_numeric($latitudeRaw) ||
-        !is_numeric($longitudeRaw)
-    ) {
+    // ========================================
+
+    if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
         respond(422, [
             'success' => false,
             'message' => 'Valid GPS latitude and longitude are required.'
@@ -181,11 +191,13 @@ try {
         ]);
     }
 
+    // ========================================
     // VALIDATE GPS ACCURACY
+    // ========================================
+
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
-
         if (
             !is_numeric($accuracyRaw) ||
             !is_finite((float) $accuracyRaw) ||
@@ -200,12 +212,14 @@ try {
         $accuracy = (float) $accuracyRaw;
     }
 
+    // ========================================
     // VALIDATE OPTIONAL PHOTO
+    // ========================================
+
     if (
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
     ) {
-
         if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
             respond(422, [
                 'success' => false,
@@ -245,8 +259,9 @@ try {
         }
     }
 
+    // ========================================
     // INSERT INCIDENT INTO POSTGRESQL
-    // IMPORTANT: ST_MakePoint uses LONGITUDE first, LATITUDE second.
+    // ========================================
 
     $sql = "
         INSERT INTO public.emergency_incidents (
@@ -303,23 +318,21 @@ try {
         );
     }
 
+    // ========================================
     // SUCCESS RESPONSE
+    // ========================================
+
     respond(201, [
         'success' => true,
         'message' => 'Emergency report submitted successfully.',
         'data' => [
             'incident_id' => (int) $incident['incident_id'],
             'reported_at' => $incident['reported_at'],
-            'status' => 'reported',
-            'latitude' => $latitude,
-            'longitude' => $longitude,
-            'gps_accuracy' => $accuracy
+            'status' => 'reported'
         ]
     ]);
 
 } catch (Throwable $e) {
-
-    // LOG TECHNICAL ERROR IN RENDER
     error_log(
         'MDRRMO Create Incident API Error: ' .
         get_class($e) . ': ' .
