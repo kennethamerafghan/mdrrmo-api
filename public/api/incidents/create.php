@@ -1,22 +1,8 @@
-
 <?php
 
-declare(strict_types=1);
+// Do not put any code before this opening PHP tag.
 
-/**
- * MDRRMO Emergency Reporting API
- * POST /api/incidents/create.php
- *
- * Saves emergency reports to PostgreSQL.
- * Uses PostGIS to store incident coordinates.
- */
-
-header('Content-Type: application/json; charset=utf-8');
-
-// ==========================================
-// 1. CORS CONFIGURATION
-// ==========================================
-
+// CORS CONFIGURATION
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
     'https://mdrrmo-emergency-uyf0.hatchable.site',
@@ -33,7 +19,8 @@ header('Vary: Origin');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 
-// Handle browser preflight requests.
+header('Content-Type: application/json; charset=utf-8');
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
