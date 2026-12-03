@@ -1,11 +1,14 @@
 
-// Define the API URL only once.
-// This also prevents errors if this script is loaded again.
+// MDRRMO Emergency Reporting System
+// Emergency report submission with photo upload.
+
 window.MDRRMO_API_URL =
     window.MDRRMO_API_URL ||
     "https://mdrrmo-api-6trw.onrender.com/api/incidents/create.php";
 
-const submitEmergencyReport = async (formData) => {
+// Use a window property to avoid duplicate const declarations
+// if this script is loaded more than once.
+window.submitEmergencyReport = async function (formData) {
     try {
         const payload = new FormData();
 
@@ -29,9 +32,21 @@ const submitEmergencyReport = async (formData) => {
             );
         }
 
-        // Optional incident photo
-        if (formData.photo instanceof File) {
-            payload.append("photo", formData.photo);
+        // Get the selected photo.
+        let photo = formData.photo || null;
+
+        // Accept either a File or an HTML file input element.
+        if (
+            photo &&
+            typeof HTMLInputElement !== "undefined" &&
+            photo instanceof HTMLInputElement
+        ) {
+            photo = photo.files?.[0] || null;
+        }
+
+        // Upload the image using the field name expected by create.php.
+        if (photo instanceof File) {
+            payload.append("photo", photo, photo.name);
         }
 
         const response = await fetch(window.MDRRMO_API_URL, {
@@ -39,12 +54,27 @@ const submitEmergencyReport = async (formData) => {
             body: payload
         });
 
-        const result = await response.json();
+        const responseText = await response.text();
+
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            throw new Error(
+                "The API returned an invalid response. Check the Render logs."
+            );
+        }
 
         if (!response.ok || !result.success) {
             throw new Error(
-                result.message ||
-                "Failed to submit emergency report."
+                result.message || "Failed to submit emergency report."
+            );
+        }
+
+        if (photo instanceof File && result.data?.has_photo !== true) {
+            console.warn(
+                "Report submitted, but the API did not confirm photo storage."
             );
         }
 
