@@ -1,3 +1,4 @@
+
 <?php
 
 /**
@@ -76,10 +77,13 @@ try {
     // 5. DATABASE CONNECTION
     // ==========================================
 
-    $databaseFile = dirname(__DIR__, 2) . '/src/db_connection.php';
+    // Correct path to /var/www/src/db_connection.php
+    $databaseFile = dirname(__DIR__, 3) . '/src/db_connection.php';
 
     if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException('Database helper not found.');
+        throw new RuntimeException(
+            'Database helper not found: ' . $databaseFile
+        );
     }
 
     require_once $databaseFile;
@@ -110,40 +114,41 @@ try {
             longitude,
             gps_accuracy,
             status,
-            reported_at,
-            CASE
-                WHEN photo_data IS NOT NULL THEN TRUE
-                ELSE FALSE
-            END AS has_photo
+            reported_at
         FROM public.emergency_incidents
         WHERE 1 = 1
     ";
 
     $params = [];
 
-    // Filter by status.
-    if (isset($_GET['status']) && trim((string)$_GET['status']) !== '') {
+    // Filter by status
+    if (
+        isset($_GET['status']) &&
+        trim((string) $_GET['status']) !== ''
+    ) {
         $sql .= ' AND LOWER(status) = LOWER(:status)';
-        $params['status'] = trim((string)$_GET['status']);
+        $params['status'] = trim((string) $_GET['status']);
     }
 
-    // Filter by emergency type.
-    if (isset($_GET['type']) && trim((string)$_GET['type']) !== '') {
+    // Filter by emergency type
+    if (
+        isset($_GET['type']) &&
+        trim((string) $_GET['type']) !== ''
+    ) {
         $sql .= ' AND LOWER(emergency_type) = LOWER(:type)';
-        $params['type'] = trim((string)$_GET['type']);
+        $params['type'] = trim((string) $_GET['type']);
     }
 
     // ==========================================
     // 7. LIMIT RESULTS
     // ==========================================
 
-    $requestedLimit = filter_input(
-        INPUT_GET,
-        'limit',
+    $requestedLimit = filter_var(
+        $_GET['limit'] ?? 100,
         FILTER_VALIDATE_INT
     );
 
-    if ($requestedLimit === false || $requestedLimit === null) {
+    if ($requestedLimit === false) {
         $requestedLimit = 100;
     }
 
@@ -163,61 +168,28 @@ try {
     $incidents = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // ==========================================
-    // 9. PREPARE PHOTO URL BASE
-    // ==========================================
-
-    $forwardedProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
-
-    if ($forwardedProto !== '') {
-        $scheme = strtolower(explode(',', $forwardedProto)[0]) === 'https'
-            ? 'https://'
-            : 'http://';
-    } else {
-        $scheme = (
-            !empty($_SERVER['HTTPS']) &&
-            $_SERVER['HTTPS'] !== 'off'
-        ) ? 'https://' : 'http://';
-    }
-
-    $baseUrl = $scheme . ($_SERVER['HTTP_HOST'] ?? '');
-
-    // ==========================================
-    // 10. FORMAT INCIDENT DATA
+    // 9. FORMAT INCIDENT DATA
     // ==========================================
 
     foreach ($incidents as &$incident) {
 
-        $incident['incident_id'] = (int)$incident['incident_id'];
+        $incident['incident_id'] =
+            (int) $incident['incident_id'];
 
         $incident['persons_affected'] =
-            (int)$incident['persons_affected'];
+            (int) $incident['persons_affected'];
 
         foreach (['latitude', 'longitude', 'gps_accuracy'] as $field) {
             if ($incident[$field] !== null) {
-                $incident[$field] = (float)$incident[$field];
+                $incident[$field] = (float) $incident[$field];
             }
         }
-
-        $hasPhoto = in_array(
-            $incident['has_photo'],
-            [true, 1, '1', 't', 'true'],
-            true
-        );
-
-        $incident['has_photo'] = $hasPhoto;
-
-        $incident['photo_url'] = $hasPhoto
-            ? $baseUrl . '/api/incidents/photo.php?id=' .
-                $incident['incident_id']
-            : null;
-
-        unset($incident['has_photo']);
     }
 
     unset($incident);
 
     // ==========================================
-    // 11. SUCCESS RESPONSE
+    // 10. SUCCESS RESPONSE
     // ==========================================
 
     mdrrmoIncidentListResponse(200, [
@@ -229,7 +201,6 @@ try {
 
 } catch (Throwable $e) {
 
-    // Record detailed error in Render logs.
     error_log(
         'MDRRMO incident list API error: ' .
         $e->getMessage()
