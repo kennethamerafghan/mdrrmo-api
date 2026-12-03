@@ -1,6 +1,4 @@
-
 <?php
-
 /**
  * MDRRMO Emergency Reporting System
  * GET /api/incidents/list.php
