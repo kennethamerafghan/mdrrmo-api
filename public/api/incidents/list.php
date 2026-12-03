@@ -1,4 +1,5 @@
 <?php
+
 /**
  * MDRRMO Emergency Reporting System
  * GET /api/incidents/list.php
@@ -14,7 +15,6 @@ if (!function_exists('mdrrmoIncidentListResponse')) {
         array $payload
     ): void {
         http_response_code($statusCode);
-
         header('Content-Type: application/json; charset=utf-8');
 
         echo json_encode(
@@ -75,13 +75,10 @@ try {
     // 5. DATABASE CONNECTION
     // ==========================================
 
-    // Correct path to /var/www/src/db_connection.php
     $databaseFile = dirname(__DIR__, 3) . '/src/db_connection.php';
 
     if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException(
-            'Database helper not found: ' . $databaseFile
-        );
+        throw new RuntimeException('Database helper not found.');
     }
 
     require_once $databaseFile;
@@ -112,7 +109,8 @@ try {
             longitude,
             gps_accuracy,
             status,
-            reported_at
+            reported_at,
+            (photo_data IS NOT NULL) AS has_photo
         FROM public.emergency_incidents
         WHERE 1 = 1
     ";
@@ -182,6 +180,19 @@ try {
                 $incident[$field] = (float) $incident[$field];
             }
         }
+
+        $hasPhoto = in_array(
+            $incident['has_photo'],
+            [true, 1, '1', 't', 'true'],
+            true
+        );
+
+        $incident['has_photo'] = $hasPhoto;
+
+        $incident['photo_url'] = $hasPhoto
+            ? 'https://mdrrmo-api-6trw.onrender.com/api/incidents/view.php?id='
+                . $incident['incident_id']
+            : null;
     }
 
     unset($incident);
@@ -200,8 +211,7 @@ try {
 } catch (Throwable $e) {
 
     error_log(
-        'MDRRMO incident list API error: ' .
-        $e->getMessage()
+        'MDRRMO incident list API error: ' . $e->getMessage()
     );
 
     mdrrmoIncidentListResponse(500, [
