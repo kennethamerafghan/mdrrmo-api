@@ -1,10 +1,12 @@
 
+// Define the API URL only once.
+// This also prevents errors if this script is loaded again.
+window.MDRRMO_API_URL =
+    window.MDRRMO_API_URL ||
+    "https://mdrrmo-api-6trw.onrender.com/api/incidents/create.php";
+
 const submitEmergencyReport = async (formData) => {
     try {
-        const API_URL =
-            "https://mdrrmo-api-6trw.onrender.com/api/incidents/create.php";
-
-        // Send data in FormData format for PHP
         const payload = new FormData();
 
         payload.append("emergency_type", formData.emergency_type);
@@ -16,9 +18,11 @@ const submitEmergencyReport = async (formData) => {
         payload.append("latitude", String(formData.latitude));
         payload.append("longitude", String(formData.longitude));
 
-        if (formData.gps_accuracy !== undefined &&
+        if (
+            formData.gps_accuracy !== undefined &&
             formData.gps_accuracy !== null &&
-            formData.gps_accuracy !== "") {
+            formData.gps_accuracy !== ""
+        ) {
             payload.append(
                 "gps_accuracy",
                 String(formData.gps_accuracy)
@@ -30,7 +34,7 @@ const submitEmergencyReport = async (formData) => {
             payload.append("photo", formData.photo);
         }
 
-        const response = await fetch(API_URL, {
+        const response = await fetch(window.MDRRMO_API_URL, {
             method: "POST",
             body: payload
         });
