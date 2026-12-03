@@ -1,36 +1,33 @@
 
 <?php
-declare(strict_types=1);
 
-/**
- * MDRRMO Command Center
- * GET /api/incidents/list.php
- */
+// MDRRMO Incident List API
 
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-function mdrrmoIncidentListResponse(
-    int $statusCode,
-    array $payload
-): void {
-    http_response_code($statusCode);
+// CORS CONFIGURATION
+$allowedOrigins = [
+    'https://mdrrmo-constituents-o2lq.hatchable.site',
+    'https://mdrrmo-emergency-uyf0.hatchable.site',
+    'https://mdrrmo-command-erf0.hatchable.site'
+];
 
-    echo json_encode(
-        $payload,
-        JSON_UNESCAPED_SLASHES |
-        JSON_INVALID_UTF8_SUBSTITUTE
-    );
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
-    exit;
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: $origin");
 }
+
+header('Vary: Origin');
+header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
+}
+
+// Keep your existing database and incident-list code below.
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
