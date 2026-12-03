@@ -27,8 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-// Keep your existing database and incident-list code below.
-}
+// Keep your existing database and incident-list code bel
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     header('Allow: GET, OPTIONS');
