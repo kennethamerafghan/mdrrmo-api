@@ -1,16 +1,13 @@
+
 <?php
+declare(strict_types=1);
 
 ob_start();
 
 /**
- * MDRRMO Response Emergency System
- * Emergency Incident Creation API
- *
+ * MDRRMO Emergency Reporting System
  * POST /api/incidents/create.php
  */
-
-// Continue with your existing code below...
-
 
 $allowedOrigins = [
     'https://mdrrmo-constituents-o2lq.hatchable.site',
@@ -31,36 +28,21 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization, Accept, X-Req
 header('Access-Control-Max-Age: 86400');
 header('Content-Type: application/json; charset=utf-8');
 
-// ========================================
-// HANDLE CORS PREFLIGHT
-// ========================================
-
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-// ========================================
-// JSON RESPONSE HELPER
-// ========================================
-
 function respond(int $status, array $data): never
 {
     http_response_code($status);
 
-    echo json_encode(
-        $data,
-        JSON_UNESCAPED_SLASHES |
+    echo json_encode($data, JSON_UNESCAPED_SLASHES |
         JSON_UNESCAPED_UNICODE |
-        JSON_INVALID_UTF8_SUBSTITUTE
-    );
+        JSON_INVALID_UTF8_SUBSTITUTE);
 
     exit;
 }
-
-// ========================================
-// ALLOW POST ONLY
-// ========================================
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST, OPTIONS');
@@ -71,45 +53,32 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
-// ========================================
-// DATABASE AND INCIDENT PROCESSING
-// ========================================
-
 try {
-    $databaseFile = __DIR__ . '/../../../src/db_connection.php';
+    // DATABASE CONNECTION
+    $databaseFile = dirname(__DIR__, 3) . '/src/db_connection.php';
 
-    if (!is_file($databaseFile) || !is_readable($databaseFile)) {
-        throw new RuntimeException('Database connection helper not found.');
+    if (!is_file($databaseFile)) {
+        throw new RuntimeException('Database helper not found.');
     }
 
     require_once $databaseFile;
 
-    if (!function_exists('getDatabaseConnection')) {
-        throw new RuntimeException('getDatabaseConnection() is not defined.');
-    }
-
     $pdo = getDatabaseConnection();
 
     if (!$pdo instanceof PDO) {
-        throw new RuntimeException('Invalid PostgreSQL database connection.');
+        throw new RuntimeException('Invalid database connection.');
     }
 
-    // ========================================
-    // READ FORM DATA
-    // ========================================
-
-    $emergencyType = trim((string) ($_POST['emergency_type'] ?? ''));
-    $description = trim((string) ($_POST['description'] ?? ''));
+    // FORM DATA
+    $emergencyType = trim((string)($_POST['emergency_type'] ?? ''));
+    $description = trim((string)($_POST['description'] ?? ''));
 
     $personsRaw = $_POST['persons_affected'] ?? null;
     $latitudeRaw = $_POST['latitude'] ?? null;
     $longitudeRaw = $_POST['longitude'] ?? null;
     $accuracyRaw = $_POST['gps_accuracy'] ?? null;
 
-    // ========================================
-    // VALIDATE EMERGENCY TYPE
-    // ========================================
-
+    // EMERGENCY TYPE
     $allowedTypes = [
         'Flood',
         'Fire',
@@ -128,32 +97,19 @@ try {
         ]);
     }
 
-    // ========================================
-    // VALIDATE DESCRIPTION
-    // ========================================
-
-    if ($description === '') {
+    // DESCRIPTION
+    if ($description === '' || strlen($description) > 5000) {
         respond(422, [
             'success' => false,
-            'message' => 'Please describe the emergency.'
+            'message' => 'Description is required and must not exceed 5000 characters.'
         ]);
     }
 
-    if (strlen($description) > 5000) {
-        respond(422, [
-            'success' => false,
-            'message' => 'Description must not exceed 5000 characters.'
-        ]);
-    }
-
-    // ========================================
-    // VALIDATE PERSONS AFFECTED
-    // ========================================
-
+    // PERSONS AFFECTED
     if (
         $personsRaw === null ||
         filter_var($personsRaw, FILTER_VALIDATE_INT) === false ||
-        (int) $personsRaw < 0
+        (int)$personsRaw < 0
     ) {
         respond(422, [
             'success' => false,
@@ -161,88 +117,83 @@ try {
         ]);
     }
 
-    $personsAffected = (int) $personsRaw;
+    $personsAffected = (int)$personsRaw;
 
-    // ========================================
-    // VALIDATE GPS COORDINATES
-    // ========================================
-
+    // GPS COORDINATES
     if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
         respond(422, [
             'success' => false,
-            'message' => 'Valid GPS latitude and longitude are required.'
+            'message' => 'Valid GPS coordinates are required.'
         ]);
     }
 
-    $latitude = (float) $latitudeRaw;
-    $longitude = (float) $longitudeRaw;
+    $latitude = (float)$latitudeRaw;
+    $longitude = (float)$longitudeRaw;
 
     if (
         !is_finite($latitude) ||
         !is_finite($longitude) ||
-        $latitude < -90 ||
-        $latitude > 90 ||
-        $longitude < -180 ||
-        $longitude > 180
+        $latitude < -90 || $latitude > 90 ||
+        $longitude < -180 || $longitude > 180
     ) {
         respond(422, [
             'success' => false,
-            'message' => 'GPS coordinates are outside the valid range.'
+            'message' => 'Invalid GPS coordinates.'
         ]);
     }
 
-    // ========================================
-    // VALIDATE GPS ACCURACY
-    // ========================================
-
+    // GPS ACCURACY
     $accuracy = null;
 
     if ($accuracyRaw !== null && $accuracyRaw !== '') {
-        if (
-            !is_numeric($accuracyRaw) ||
-            !is_finite((float) $accuracyRaw) ||
-            (float) $accuracyRaw < 0
-        ) {
+        if (!is_numeric($accuracyRaw) || (float)$accuracyRaw < 0) {
             respond(422, [
                 'success' => false,
-                'message' => 'GPS accuracy must be a non-negative number.'
+                'message' => 'Invalid GPS accuracy.'
             ]);
         }
 
-        $accuracy = (float) $accuracyRaw;
+        $accuracy = (float)$accuracyRaw;
     }
 
-    // ========================================
-    // VALIDATE OPTIONAL PHOTO
-    // ========================================
+    // PHOTO STORAGE
+    $photoData = null;
+    $photoMime = null;
+    $photoFilename = null;
 
     if (
         isset($_FILES['photo']) &&
         $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
     ) {
-        if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
+        $file = $_FILES['photo'];
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
             respond(422, [
                 'success' => false,
                 'message' => 'Photo upload failed.'
             ]);
         }
 
-        if ((int) $_FILES['photo']['size'] > 5 * 1024 * 1024) {
+        if ($file['size'] > 5 * 1024 * 1024) {
             respond(422, [
                 'success' => false,
                 'message' => 'Photo must not exceed 5 MB.'
             ]);
         }
 
-        if (!is_uploaded_file($_FILES['photo']['tmp_name'])) {
+        if (!is_uploaded_file($file['tmp_name'])) {
             respond(422, [
                 'success' => false,
                 'message' => 'Invalid uploaded photo.'
             ]);
         }
 
+        if (!class_exists('finfo')) {
+            throw new RuntimeException('PHP Fileinfo extension is unavailable.');
+        }
+
         $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($_FILES['photo']['tmp_name']);
+        $photoMime = $finfo->file($file['tmp_name']);
 
         $allowedMimes = [
             'image/jpeg',
@@ -251,18 +202,23 @@ try {
             'image/gif'
         ];
 
-        if (!in_array($mime, $allowedMimes, true)) {
+        if (!in_array($photoMime, $allowedMimes, true)) {
             respond(422, [
                 'success' => false,
                 'message' => 'Only JPEG, PNG, WEBP, and GIF images are allowed.'
             ]);
         }
+
+        $photoData = file_get_contents($file['tmp_name']);
+
+        if ($photoData === false) {
+            throw new RuntimeException('Unable to read uploaded photo.');
+        }
+
+        $photoFilename = basename((string)$file['name']);
     }
 
-    // ========================================
-    // INSERT INCIDENT INTO POSTGRESQL
-    // ========================================
-
+    // INSERT INCIDENT
     $sql = "
         INSERT INTO public.emergency_incidents (
             emergency_type,
@@ -274,7 +230,10 @@ try {
             persons_affected,
             status,
             reported_at,
-            updated_at
+            updated_at,
+            photo_data,
+            photo_mime,
+            photo_filename
         )
         VALUES (
             :emergency_type,
@@ -282,65 +241,79 @@ try {
             :longitude,
             :gps_accuracy,
             ST_SetSRID(
-                ST_MakePoint(
-                    :geom_longitude,
-                    :geom_latitude
-                ),
+                ST_MakePoint(:geom_longitude, :geom_latitude),
                 4326
             ),
             :description,
             :persons_affected,
             'reported',
             CURRENT_TIMESTAMP,
-            CURRENT_TIMESTAMP
+            CURRENT_TIMESTAMP,
+            :photo_data,
+            :photo_mime,
+            :photo_filename
         )
         RETURNING incident_id, reported_at
     ";
 
     $stmt = $pdo->prepare($sql);
 
-    $stmt->execute([
-        ':emergency_type' => $emergencyType,
-        ':latitude' => $latitude,
-        ':longitude' => $longitude,
-        ':gps_accuracy' => $accuracy,
-        ':geom_longitude' => $longitude,
-        ':geom_latitude' => $latitude,
-        ':description' => $description,
-        ':persons_affected' => $personsAffected
-    ]);
+    $stmt->bindValue(':emergency_type', $emergencyType);
+    $stmt->bindValue(':latitude', $latitude);
+    $stmt->bindValue(':longitude', $longitude);
+    $stmt->bindValue(':gps_accuracy', $accuracy, $accuracy === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+    $stmt->bindValue(':geom_longitude', $longitude);
+    $stmt->bindValue(':geom_latitude', $latitude);
+    $stmt->bindValue(':description', $description);
+    $stmt->bindValue(':persons_affected', $personsAffected, PDO::PARAM_INT);
+
+    if ($photoData === null) {
+        $stmt->bindValue(':photo_data', null, PDO::PARAM_NULL);
+        $stmt->bindValue(':photo_mime', null, PDO::PARAM_NULL);
+        $stmt->bindValue(':photo_filename', null, PDO::PARAM_NULL);
+    } else {
+        $stmt->bindValue(':photo_data', $photoData, PDO::PARAM_LOB);
+        $stmt->bindValue(':photo_mime', $photoMime);
+        $stmt->bindValue(':photo_filename', $photoFilename);
+    }
+
+    $stmt->execute();
 
     $incident = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$incident) {
-        throw new RuntimeException(
-            'Database did not return the created incident.'
-        );
+        throw new RuntimeException('Incident was not returned by database.');
     }
 
-    // ========================================
-    // SUCCESS RESPONSE
-    // ========================================
+    $scheme = (
+        !empty($_SERVER['HTTPS']) &&
+        $_SERVER['HTTPS'] !== 'off'
+    ) ? 'https://' : 'http://';
+
+    $baseUrl = $scheme . ($_SERVER['HTTP_HOST'] ?? '');
 
     respond(201, [
         'success' => true,
         'message' => 'Emergency report submitted successfully.',
         'data' => [
-            'incident_id' => (int) $incident['incident_id'],
+            'incident_id' => (int)$incident['incident_id'],
             'reported_at' => $incident['reported_at'],
-            'status' => 'reported'
+            'status' => 'reported',
+            'photo_url' => $photoData !== null
+                ? $baseUrl . '/api/incidents/photo.php?id=' . (int)$incident['incident_id']
+                : null
         ]
     ]);
 
 } catch (Throwable $e) {
+
     error_log(
         'MDRRMO Create Incident API Error: ' .
-        get_class($e) . ': ' .
-        $e->getMessage()
+        get_class($e) . ': ' . $e->getMessage()
     );
 
     respond(500, [
         'success' => false,
-        'message' => 'Unable to save the emergency report. Please try again later.'
+        'message' => 'Unable to save emergency report.'
     ]);
 }
