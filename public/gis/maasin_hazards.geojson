@@ -1,0 +1,76 @@
+{
+  "type": "FeatureCollection",
+  "name": "maasin_hazards",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "hazard_type": "Flood Hazard",
+        "risk_level": "High",
+        "zone_name": "Canturing River & Coastal Poblacion Floodplain"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.834,
+              10.1325
+            ],
+            [
+              124.856,
+              10.1315
+            ],
+            [
+              124.856,
+              10.138
+            ],
+            [
+              124.834,
+              10.1385
+            ],
+            [
+              124.834,
+              10.1325
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "hazard_type": "Landslide Hazard",
+        "risk_level": "High",
+        "zone_name": "Northern Upland Slope Zone (Hanginan - Hantag - Lunas)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.852,
+              10.225
+            ],
+            [
+              124.885,
+              10.22
+            ],
+            [
+              124.875,
+              10.248
+            ],
+            [
+              124.85,
+              10.252
+            ],
+            [
+              124.852,
+              10.225
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
