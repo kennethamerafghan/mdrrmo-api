@@ -1,0 +1,92 @@
+{
+  "type": "FeatureCollection",
+  "name": "maasin_primary_roads",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Maasin-Macrohon-Sogod National Highway (Coastal Corridor)",
+        "road_type": "National Highway",
+        "status": "Passable"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            124.782,
+            10.167
+          ],
+          [
+            124.792,
+            10.151
+          ],
+          [
+            124.808,
+            10.141
+          ],
+          [
+            124.826,
+            10.1365
+          ],
+          [
+            124.8435,
+            10.1332
+          ],
+          [
+            124.8535,
+            10.1325
+          ],
+          [
+            124.875,
+            10.131
+          ],
+          [
+            124.899,
+            10.122
+          ],
+          [
+            124.91,
+            10.1195
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Maasin-Bato Interior Provincial Road",
+        "road_type": "Provincial Road",
+        "status": "Passable"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            124.845,
+            10.1342
+          ],
+          [
+            124.835,
+            10.152
+          ],
+          [
+            124.826,
+            10.184
+          ],
+          [
+            124.815,
+            10.205
+          ],
+          [
+            124.818,
+            10.222
+          ],
+          [
+            124.805,
+            10.251
+          ]
+        ]
+      }
+    }
+  ]
+}

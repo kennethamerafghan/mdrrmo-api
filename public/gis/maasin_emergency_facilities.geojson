@@ -1,0 +1,146 @@
+{
+  "type": "FeatureCollection",
+  "name": "maasin_emergency_facilities",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Salvacion Oppus Y\u00f1iguez Memorial Provincial Hospital (SOYMPH)",
+        "layer": "hospital_rhu",
+        "category": "Hospital",
+        "barangay": "Dongon",
+        "status": "Operational 24/7"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8285,
+          10.1356
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Living Hope Hospital",
+        "layer": "hospital_rhu",
+        "category": "Hospital",
+        "barangay": "Isagani",
+        "status": "Operational 24/7"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8592,
+          10.1332
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Maasin City Health Office / RHU",
+        "layer": "hospital_rhu",
+        "category": "RHU",
+        "barangay": "Tunga-tunga (Pob.)",
+        "status": "Operational"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8442,
+          10.1345
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "BFP Maasin City Central Fire Station",
+        "layer": "fire_station",
+        "category": "Fire Station",
+        "barangay": "Tunga-tunga (Pob.)",
+        "status": "Operational 24/7"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8453,
+          10.1348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Maasin City Gymnasium (Main Evacuation Center)",
+        "layer": "evacuation_center",
+        "category": "Evacuation Center",
+        "barangay": "Tunga-tunga (Pob.)",
+        "capacity": 800,
+        "status": "Available"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8438,
+          10.134
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Maasin City National High School Evacuation Center",
+        "layer": "evacuation_center",
+        "category": "Evacuation Center",
+        "barangay": "Combado (Pob.)",
+        "capacity": 500,
+        "status": "Available"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8538,
+          10.1331
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Ibarra Elementary School Evacuation Center",
+        "layer": "evacuation_center",
+        "category": "Evacuation Center",
+        "barangay": "Ibarra",
+        "capacity": 350,
+        "status": "Available"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8752,
+          10.1315
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Asuncion Elementary School Evacuation Center",
+        "layer": "evacuation_center",
+        "category": "Evacuation Center",
+        "barangay": "Asuncion",
+        "capacity": 300,
+        "status": "Available"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.8173,
+          10.1384
+        ]
+      }
+    }
+  ]
+}
